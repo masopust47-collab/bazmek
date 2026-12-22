@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B.A.Z.M.E.K – balistický počítač pro Android</title>
+<meta name="description" content="Balistický počítač pro Android v češtině a angličtině. Korekce, pohled puškohledem, range card a střelecký deník. Funguje offline.">
+<link rel="icon" href="ikona.png">
+<style>
+@font-face{font-family:"Varela Round";src:url(VarelaRound-Regular.ttf);font-display:swap}
+@font-face{font-family:"Stardos Stencil";src:url(StardosStencil-Bold.ttf);font-weight:700;font-display:swap}
+:root{color-scheme:light dark;
+  --bg:light-dark(#fafaee,#12140d);--ink:light-dark(#10120b,#f4f4e8);--soft:light-dark(#34372d,#dcdece);
+  --panel:light-dark(#e9e9dd,#272921);--line:light-dark(#b9baab,#4c4f43);--link:light-dark(#3c5210,#cde699);
+  --olive:#2f3d22;--pale:#d9e7b3;--orange:#f2a541;
+  --on-olive:#f4f4e8;--on-orange:#1b1405;--hover:#ffba5e;--warn:#f2a541;--on-warn:#1b1405}
+/* Noční červený režim: stejné odstíny jako v aplikaci (lib/app/theme.dart),
+   všude jen červená složka, zelená a modrá jsou nulové. */
+:root.red{color-scheme:dark;scrollbar-color:#880000 #000;
+  --bg:#000;--ink:#e00;--soft:#b00;--panel:#140000;--line:#400;--link:#f00;
+  --olive:#000;--pale:#f00;--orange:#f00;--on-olive:#e00;--on-orange:#000;--hover:#c00;--warn:#240000;--on-warn:#f00}
+.red ::selection{background:#600;color:#f00}
+.red .name img,.red .hero svg{filter:url(#cervena)}
+.red footer{border-top:1px solid var(--line)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Varela Round",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(36px,5vw,72px) max(5vw,16px)}
+.in{max-width:1120px;margin:auto}
+h1,h2,h3{line-height:1.15;margin:0 0 .6em;text-wrap:balance}
+h1{font:700 clamp(40px,7vw,76px)/1 "Stardos Stencil","Varela Round",serif;color:var(--pale);margin-bottom:.25em;white-space:nowrap}
+h2{font-size:clamp(26px,3.4vw,38px)}
+h3{font-size:20px;margin-bottom:.35em}
+p{margin:0 0 1em;max-width:66ch}
+a{color:var(--link)}
+a:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
+.top{background:var(--olive);color:var(--on-olive)}
+nav{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px 24px;margin-bottom:clamp(20px,4vw,48px)}
+.name{width:fit-content}
+.name img{height:clamp(170px,19vw,240px);margin:0 auto 20px;display:block}
+nav a{color:var(--pale);padding:10px 0}
+nav button{font:inherit;color:var(--pale);background:none;border:2px solid currentColor;border-radius:12px;min-height:44px;padding:6px 16px;cursor:pointer}
+#noc[aria-pressed=true]{background:var(--pale);color:#000}
+nav button:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,72px);align-items:center}
+.hero svg{width:100%;height:auto;display:block}
+.sub{color:var(--pale)}
+.lead{font-size:20px;line-height:1.5}
+.btn{display:inline-block;background:var(--orange);color:var(--on-orange);text-decoration:none;font-size:19px;padding:14px 26px;border-radius:12px}
+.btn:hover{background:var(--hover)}
+.meta{font-size:15px;margin:14px 0 0;color:var(--on-olive)}
+.list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px 48px}
+.list p{color:var(--soft);margin:0}
+.alt{background:var(--panel)}
+ol{margin:0;padding:0;list-style:none;counter-reset:n;max-width:800px}
+ol>li{counter-increment:n;display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 18px;padding:18px 0;border-top:1px solid var(--line)}
+ol>li::before{content:counter(n);width:40px;height:40px;border-radius:50%;background:var(--olive);color:var(--pale);display:grid;place-items:center;font-size:19px}
+ol p{margin:0;color:var(--soft)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:32px 64px}
+.warn{background:var(--warn);color:var(--on-warn)}
+.warn .in{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:clamp(12px,4vw,56px);align-items:center;text-align:center}
+.warn p{margin-inline:auto}
+.warn p:last-child{margin-bottom:0}
+.mark{font:700 clamp(96px,17vw,220px)/1 "Stardos Stencil","Varela Round",serif}
+footer{background:var(--olive);color:var(--on-olive)}
+footer .in{display:flex;flex-wrap:wrap;gap:8px 32px;align-items:center}
+footer p{margin:0 auto 0 0}
+footer a{color:var(--pale);padding:10px 0}
+@media(max-width:720px){
+  nav{flex-wrap:nowrap;justify-content:space-between;gap:8px;font-size:clamp(13px,4vw,16px);white-space:nowrap}
+  nav a[href="#funkce"]{display:none}
+  nav button{padding:6px clamp(8px,3vw,14px)}
+  .hero{grid-template-columns:minmax(0,1fr)}
+  .hero svg{max-width:400px;margin:auto}
+  .name{width:100%;text-align:center}
+  .name img{width:min(100%,440px);height:auto}
+  h1{font-size:min(16vw,100px)}
+  .sub,.meta{text-align:center}
+  .btn{display:block;width:fit-content;margin-inline:auto}
+  footer .in{justify-content:center;gap:4px 24px;font-size:clamp(14px,4.2vw,17px)}
+  footer p{flex:0 0 100%;max-width:none;margin:0;text-align:center}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+<script>
+// Uložený noční režim se zapne ještě před vykreslením, aby stránka neproblikla.
+try{if(localStorage.getItem('nocni')==='1')document.documentElement.classList.add('red')}catch(e){}
+</script>
+</head>
+<body>
+<!-- Převede obrázky na odstíny čisté červené. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="cervena" color-interpolation-filters="sRGB"><feColorMatrix values=".25 .5 .1 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/></filter></svg>
+
+<header class="top band"><div class="in">
+  <nav aria-label="Hlavní">
+    <a href="#funkce" data-en='Features'>Co umí</a>
+    <a href="#instalace" data-en='Installation'>Instalace</a>
+    <button id="jazyk" type="button" lang="en">English</button>
+    <button id="noc" type="button" aria-pressed="false" data-en='Night red mode'>Noční červený režim</button>
+  </nav>
+  <div class="hero">
+    <div>
+      <div class="name"><img src="logo.svg" alt=""><h1>B.A.Z.M.E.K</h1></div>
+      <p class="sub" lang="cs">Balistický Asistent Zaměřování Měření Elevace&nbsp;&amp; Korekcí</p>
+      <p class="lead" data-en='A ballistic calculator for Android. Enter your rifle, ammunition, distance and conditions to get elevation and windage corrections in clicks and as a reticle hold.'>Balistický počítač pro Android. Zadáte zbraň, střelivo, vzdálenost a podmínky a dostanete výškovou a stranovou korekci v klicích i jako držení v retiklu.</p>
+      <!-- Odkaz na release. Vede vždy na nejnovější vydanou verzi. -->
+      <a class="btn" href="https://github.com/masopust47-collab/bazmek/releases/latest" data-en='Download from GitHub'>Stáhnout z GitHubu</a>
+      <p class="meta" data-en='Version 1.0.2, APK file, 71 MB. Android 8 or newer.'>Verze 1.0.2, soubor APK, 71 MB. Android 8 nebo novější.</p>
+    </div>
+    <svg viewBox="0 0 500 500" role="img" aria-label="Ilustrace: pohled puškohledem na terč v krajině">
+      <defs><clipPath id="c"><circle cx="250" cy="250" r="226"/></clipPath>
+      <linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c3d3b0"/><stop offset="1" stop-color="#f6e3b4"/></linearGradient></defs>
+      <circle cx="250" cy="250" r="248" fill="#12140d"/><circle cx="250" cy="250" r="238" fill="#3d3e36"/>
+      <g clip-path="url(#c)">
+        <path fill="url(#s)" d="M0 0h500v300H0z"/>
+        <path fill="#a9ba8c" d="M0 214C70 170 130 176 190 204S330 150 500 206v120H0z"/>
+        <path fill="#829954" d="M0 262c90-40 170-20 240-6s170-34 260-8v120H0z"/>
+        <path fill="#5f7434" d="M0 312c110-34 210-14 290-10s150-16 210-6v220H0z"/>
+        <path fill="#4a5d23" d="M0 392c130-40 270-6 500-34v150H0z"/>
+        <path fill="#2f3d22" d="M221 326h7v54h-7zM272 326h7v54h-7z"/>
+        <path fill="#faf8e6" d="M208 248h84v84h-84z"/><path fill="#dcd8bd" d="M280 248h12v84h-84v-8h72z"/>
+        <circle cx="250" cy="290" r="32" fill="#10120b"/><circle cx="250" cy="290" r="21" fill="#faf8e6"/><circle cx="250" cy="290" r="10" fill="#f2a541"/>
+        <path d="M24 250L476 250M250 24L250 476M74 241L74 259M241 74L259 74M96 245L96 255M245 96L255 96M118 241L118 259M241 118L259 118M140 245L140 255M245 140L255 140M162 241L162 259M241 162L259 162M184 245L184 255M245 184L255 184M206 241L206 259M241 206L259 206M228 245L228 255M245 228L255 228M272 245L272 255M245 272L255 272M294 241L294 259M241 294L259 294M316 245L316 255M245 316L255 316M338 241L338 259M241 338L259 338M360 245L360 255M245 360L255 360M382 241L382 259M241 382L259 382M404 245L404 255M245 404L255 404M426 241L426 259M241 426L259 426" stroke="#10120b" stroke-width="2" fill="none"/>
+        <path d="M24 250h40M436 250h40M250 436v40" stroke="#10120b" stroke-width="8"/>
+        <g fill="#10120b"><circle cx="206" cy="294" r="2.2"/><circle cx="228" cy="294" r="2.2"/><circle cx="272" cy="294" r="2.2"/><circle cx="294" cy="294" r="2.2"/><circle cx="184" cy="338" r="2.2"/><circle cx="206" cy="338" r="2.2"/><circle cx="228" cy="338" r="2.2"/><circle cx="272" cy="338" r="2.2"/><circle cx="294" cy="338" r="2.2"/><circle cx="316" cy="338" r="2.2"/><circle cx="162" cy="382" r="2.2"/><circle cx="184" cy="382" r="2.2"/><circle cx="206" cy="382" r="2.2"/><circle cx="228" cy="382" r="2.2"/><circle cx="272" cy="382" r="2.2"/><circle cx="294" cy="382" r="2.2"/><circle cx="316" cy="382" r="2.2"/><circle cx="338" cy="382" r="2.2"/><circle cx="140" cy="426" r="2.2"/><circle cx="162" cy="426" r="2.2"/><circle cx="184" cy="426" r="2.2"/><circle cx="206" cy="426" r="2.2"/><circle cx="228" cy="426" r="2.2"/><circle cx="272" cy="426" r="2.2"/><circle cx="294" cy="426" r="2.2"/><circle cx="316" cy="426" r="2.2"/><circle cx="338" cy="426" r="2.2"/><circle cx="360" cy="426" r="2.2"/></g>
+      </g>
+      <circle cx="250" cy="250" r="226" fill="none" stroke="#12140d" stroke-width="10"/>
+    </svg>
+  </div>
+</div></header>
+
+<main>
+<section class="band" id="funkce"><div class="in">
+  <h2 data-en='What the app does'>Co aplikace umí</h2>
+  <div class="list">
+    <div><h3 data-en='Corrections'>Výpočet korekcí</h3><p data-en='Elevation and windage in clicks, mrad or MOA. It accounts for wind, shooting angle, powder temperature, spin drift and the Coriolis effect.'>Výška a strana v klicích, mrad nebo MOA. Počítá s větrem, úhlem střelby, teplotou prachu, spin driftem i Coriolisovou silou.</p></div>
+    <div><h3 data-en='Scope view'>Pohled puškohledem</h3><p data-en='Shows where to aim in the reticle. Supports first and second focal plane scopes and several reticle types.'>Ukáže, kam v retiklu mířit. Zvládá první i druhou ohniskovou rovinu a několik typů retiklů.</p></div>
+    <div><h3>Range card</h3><p data-en='A table of corrections for the distances you choose. Save it as a PDF, an image or a CSV file.'>Tabulka korekcí pro zvolený rozsah vzdáleností. Uložíte ji jako PDF, obrázek nebo CSV.</p></div>
+    <div><h3 data-en='Rifle and ammunition profiles'>Profily zbraní a střeliva</h3><p data-en='Save each combination of rifle and ammunition separately. All your data can be backed up to a file.'>Každou kombinaci zbraně a střeliva si uložíte zvlášť. Všechna data jdou zálohovat do souboru.</p></div>
+    <div><h3 data-en='Phone sensors'>Senzory telefonu</h3><p data-en='Pressure, tilt, direction and GPS distance are filled in from the phone if it has the required sensors.'>Tlak, náklon, směr a vzdálenost přes GPS se doplní z telefonu, pokud má potřebné senzory.</p></div>
+    <div><h3 data-en='Logbook'>Střelecký deník</h3><p data-en='Save calculations together with the conditions they were made in and come back to them later.'>Výpočty si uložíte i s podmínkami, za kterých vznikly, a můžete se k nim vracet.</p></div>
+  </div>
+</div></section>
+
+<section class="band alt"><div class="in two">
+  <div><h2 data-en='Works offline'>Funguje bez internetu</h2><p data-en='Calculations run on the phone itself and no account is needed. A connection is used only when you ask the app to fill in the weather from Open-Meteo.'>Výpočty běží přímo v telefonu a účet není potřeba. Připojení se používá jen tehdy, když si necháte doplnit počasí ze služby Open-Meteo.</p></div>
+  <div><h2 data-en='Czech, English and night use'>Česky, anglicky a i v noci</h2><p data-en='Switch the language at any time in the settings. Besides the light and dark themes there is a pure red one that preserves night vision.'>Jazyk přepnete kdykoliv v nastavení. Vedle světlého a tmavého tématu je k dispozici čistě červené, které šetří noční vidění.</p></div>
+</div></section>
+
+<section class="band" id="instalace"><div class="in">
+  <h2 data-en='How to install the app'>Jak aplikaci nainstalovat</h2>
+  <p data-en='The app is not on Google Play, so your phone will block the first installation until you allow it. Menu names may differ slightly depending on the manufacturer.'>Aplikace není v obchodě Google Play, proto ji telefon při první instalaci zablokuje, dokud mu ji nepovolíte. Názvy položek se mohou podle výrobce trochu lišit.</p>
+  <ol>
+    <li><div><h3 data-en='Download the APK'>Stáhněte APK</h3><p data-en='On your phone, open the <a href="https://github.com/masopust47-collab/bazmek/releases/latest">release page on GitHub</a> and under Assets tap the file ending in <b>.apk</b>.'>V telefonu otevřete <a href="https://github.com/masopust47-collab/bazmek/releases/latest">stránku s vydáním na GitHubu</a> a v části Assets klepněte na soubor končící na <b>.apk</b>.</p></div></li>
+    <li><div><h3 data-en='Open the downloaded file'>Otevřete stažený soubor</h3><p data-en='You will find it in the download notification or in the Downloads folder.'>Najdete ho v oznámení o stažení nebo ve složce Stažené.</p></div></li>
+    <li><div><h3 data-en='Allow installation from this source'>Povolte instalaci z tohoto zdroje</h3><p data-en='Your phone will say it is not allowed to install unknown apps from this source. Tap <b>Settings</b>, turn on the permission for your browser or file manager, and go back.'>Telefon oznámí, že z tohoto zdroje nesmí instalovat neznámé aplikace. Klepněte na <b>Nastavení</b>, zapněte povolení pro prohlížeč nebo správce souborů a vraťte se zpět.</p></div></li>
+    <li><div><h3 data-en='Confirm the installation'>Potvrďte instalaci</h3><p data-en='Tap <b>Install</b>. If your phone offers to scan the app, let it finish.'>Klepněte na <b>Instalovat</b>. Pokud telefon nabídne kontrolu aplikace, nechte ji proběhnout.</p></div></li>
+    <li><div><h3 data-en='Turn the permission off again'>Povolení zase vypněte</h3><p data-en='You no longer need it after installation, and your phone will be better protected. Turn it on again only when updating.'>Po instalaci už potřeba není a telefon bude lépe chráněný. Znovu ho zapnete až při aktualizaci.</p></div></li>
+  </ol>
+  <h3 style="margin-top:32px" data-en='Samsung phones'>Telefony Samsung</h3>
+  <p data-en='On newer Galaxy phones, <b>Auto Blocker</b> may prevent the installation. You will find it in Settings under Security and privacy. Turn it off while installing, then turn it back on.'>Na novějších telefonech Galaxy může instalaci bránit funkce <b>Automatické blokování</b>. Najdete ji v Nastavení, v části Zabezpečení a soukromí. Na dobu instalace ji vypněte a potom znovu zapněte.</p>
+</div></section>
+
+<section class="band warn"><div class="in">
+  <span class="mark" aria-hidden="true">!</span>
+  <div>
+  <h2 data-en='Results are an estimate only'>Výsledky jsou pouze odhad</h2>
+  <p data-en='They may differ from reality because of inaccurate input data, ammunition variation, properties of the rifle and environmental conditions. Always verify them by live fire, and follow safety rules and applicable regulations.'>Od skutečnosti se mohou lišit kvůli nepřesným vstupním údajům, rozptylu střeliva, vlastnostem zbraně i okolním podmínkám. Vždy je ověřte skutečnou střelbou a dodržujte bezpečnostní pravidla a platné předpisy.</p>
+  <p data-en='The author accepts no liability for any damage or other consequences arising from the use of this app.'>Autor aplikace neručí za žádné škody ani jiné následky vzniklé jejím použitím.</p>
+  </div>
+  <span class="mark" aria-hidden="true">!</span>
+</div></section>
+</main>
+
+<footer class="band"><div class="in">
+  <p>B.A.Z.M.E.K</p>
+  <a href="https://github.com/masopust47-collab/bazmek/releases" data-en='All versions'>Všechny verze</a>
+  <a href="https://ko-fi.com/masop" data-en='Support the author on Ko-fi'>Podpořit autora na Ko-fi</a>
+</div></footer>
+<script>
+// Čeština je přímo v HTML, anglický překlad má každý prvek v atributu data-en.
+// Pořadí: ?lang=en v adrese, uložená volba, jazyk prohlížeče.
+{
+  const root=document.documentElement, b=document.getElementById('jazyk');
+  const T={
+    cs:{title:document.title,desc:document.querySelector('meta[name=description]').content,nav:'Hlavní',pic:document.querySelector('.hero svg').getAttribute('aria-label')},
+    en:{title:'B.A.Z.M.E.K – ballistic calculator for Android',desc:'A ballistic calculator for Android in Czech and English. Corrections, scope view, range card and logbook. Works offline.',nav:'Main',pic:'Illustration: view through a scope at a target in a landscape'}
+  };
+  const items=[...document.querySelectorAll('[data-en]')].map(e=>({e,cs:e.innerHTML,en:e.dataset.en}));
+  const set=l=>{
+    root.lang=l;
+    for(const i of items)i.e.innerHTML=i[l];
+    document.title=T[l].title;
+    document.querySelector('meta[name=description]').content=T[l].desc;
+    document.querySelector('nav').setAttribute('aria-label',T[l].nav);
+    document.querySelector('.hero svg').setAttribute('aria-label',T[l].pic);
+    b.textContent=l==='cs'?'English':'Čeština'; b.lang=l==='cs'?'en':'cs';
+  };
+  let l=new URLSearchParams(location.search).get('lang');
+  try{l=l||localStorage.getItem('jazyk')}catch(e){}
+  if(l!=='cs'&&l!=='en')l=/^(cs|sk)/i.test(navigator.language)?'cs':'en';
+  if(l==='en')set(l);
+  b.addEventListener('click',()=>{
+    const n=root.lang==='cs'?'en':'cs';
+    set(n);
+    try{localStorage.setItem('jazyk',n)}catch(e){}
+  });
+}
+{
+  const root=document.documentElement, b=document.getElementById('noc');
+  const show=()=>b.setAttribute('aria-pressed',root.classList.contains('red'));
+  b.addEventListener('click',()=>{
+    const on=root.classList.toggle('red');
+    try{localStorage.setItem('nocni',on?'1':'0')}catch(e){}
+    show();
+  });
+  show();
+}
+</script>
+</body>
+</html>
